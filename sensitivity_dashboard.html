@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sensitivity Analizi — Envanter Yönetimi</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0d0f14;
+    --bg2:       #13161d;
+    --bg3:       #1a1e27;
+    --border:    rgba(255,255,255,0.07);
+    --border2:   rgba(255,255,255,0.12);
+    --text:      #e8eaf0;
+    --text2:     #8b90a0;
+    --text3:     #555b6e;
+    --accent:    #f4a261;
+    --blue:      #4a9eff;
+    --red:       #ff5f6d;
+    --green:     #3ecf8e;
+    --purple:    #a78bfa;
+    --amber:     #f59e0b;
+    --teal:      #2dd4bf;
+    --radius:    10px;
+    --radius-lg: 14px;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    padding: 28px 32px 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .header-left {}
+  .eyebrow {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: -.02em;
+  }
+  h1 span { color: var(--text2); font-weight: 300; }
+  .header-meta {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: 'DM Mono', monospace;
+    padding-bottom: 4px;
+  }
+
+  /* ── NAV ── */
+  .nav-wrap {
+    padding: 20px 32px 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .nav-btn {
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 400;
+    font-family: 'DM Sans', sans-serif;
+    border: 1px solid var(--border2);
+    border-radius: 100px;
+    background: transparent;
+    color: var(--text2);
+    cursor: pointer;
+    transition: all .18s;
+    white-space: nowrap;
+  }
+  .nav-btn:hover {
+    background: var(--bg3);
+    color: var(--text);
+    border-color: var(--border2);
+  }
+  .nav-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0d0f14;
+    font-weight: 500;
+  }
+
+  /* ── MAIN GRID ── */
+  .main {
+    padding: 20px 32px 40px;
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    grid-template-rows: auto auto auto;
+    gap: 14px;
+  }
+
+  /* ── CHART CARD ── */
+  .chart-card {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .chart-header {}
+  .analysis-number {
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    color: var(--text3);
+    letter-spacing: .08em;
+    margin-bottom: 4px;
+  }
+  .chart-title {
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: -.02em;
+    margin-bottom: 3px;
+  }
+  .chart-desc {
+    font-size: 12px;
+    color: var(--text2);
+  }
+  .chart-area {
+    position: relative;
+    height: 320px;
+    flex-shrink: 0;
+  }
+  .legend-row {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .leg {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    color: var(--text2);
+  }
+  .leg-sq {
+    width: 10px; height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  /* ── RIGHT COLUMN ── */
+  .right-col {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* ── METRIC CARDS ── */
+  .metric {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .metric-label {
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--text3);
+    margin-bottom: 5px;
+  }
+  .metric-val {
+    font-size: 22px;
+    font-weight: 500;
+    font-family: 'DM Mono', monospace;
+    color: var(--text);
+    letter-spacing: -.02em;
+  }
+  .metric-val.pos { color: var(--green); }
+  .metric-val.neg { color: var(--red); }
+
+  /* ── INSIGHTS ── */
+  .insights-col {
+    grid-column: 2;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .insight {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    border-left: 3px solid transparent;
+  }
+  .insight-tag {
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    margin-bottom: 5px;
+  }
+  .insight-text {
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.55;
+  }
+
+  /* ── FINDING ── */
+  .finding-card {
+    grid-column: 1 / 3;
+    grid-row: 3;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .finding-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: rgba(244,162,97,.12);
+    border: 1px solid rgba(244,162,97,.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .finding-icon svg { width: 16px; height: 16px; }
+  .finding-inner {}
+  .finding-label {
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .finding-text {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  /* ── SEPARATOR ── */
+  .divider {
+    width: 1px;
+    background: var(--border);
+    align-self: stretch;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 860px) {
+    header { padding: 20px 16px 0; }
+    .nav-wrap { padding: 16px 16px 0; }
+    .main { padding: 14px 16px 32px; grid-template-columns: 1fr; grid-template-rows: auto; }
+    .chart-card { grid-column: 1; grid-row: 1; }
+    .right-col { grid-column: 1; grid-row: 2; flex-direction: row; flex-wrap: wrap; }
+    .metric { flex: 1 1 140px; }
+    .insights-col { grid-column: 1; grid-row: 3; }
+    .finding-card { grid-column: 1; grid-row: 4; }
+    .chart-area { height: 240px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="eyebrow">Bitirme Projesi · 2 Ürün Modeli</div>
+    <h1>Envanter Optimizasyonu <span>Sensitivity Analizi</span></h1>
+  </div>
+  <div class="header-meta">İade &amp; Takas Mekanizmalı Dinamik Program · T=5</div>
+</header>
+
+<div class="nav-wrap" id="nav"></div>
+
+<div class="main" id="main-grid">
+  <div class="chart-card" id="chart-card">
+    <div class="chart-header">
+      <div class="analysis-number" id="annum">ANALİZ 1 / 12</div>
+      <div class="chart-title" id="ctitle"></div>
+      <div class="chart-desc" id="cdesc"></div>
+    </div>
+    <div class="chart-area"><canvas id="mainChart" role="img" aria-label="Sensitivity analysis chart"></canvas></div>
+    <div class="legend-row" id="legend-row"></div>
+  </div>
+
+  <div class="right-col" id="metrics-col"></div>
+  <div class="insights-col" id="insights-col"></div>
+
+  <div class="finding-card">
+    <div class="finding-icon">
+      <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="8" cy="8" r="6.5" stroke="#f4a261" stroke-width="1.2"/>
+        <path d="M8 5v3.5" stroke="#f4a261" stroke-width="1.4" stroke-linecap="round"/>
+        <circle cx="8" cy="11" r=".7" fill="#f4a261"/>
+      </svg>
+    </div>
+    <div class="finding-inner">
+      <div class="finding-label">Ana çıkarım</div>
+      <div class="finding-text" id="finding-text"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE_C = '#f4a261';
+const BLUE   = '#4a9eff';
+const RED    = '#ff5f6d';
+const GREEN  = '#3ecf8e';
+const PURPLE = '#a78bfa';
+const AMBER  = '#f59e0b';
+const TEAL   = '#2dd4bf';
+const GC     = 'rgba(255,255,255,0.05)';
+const TC     = '#555b6e';
+
+const ANALYSES = [
+  {
+    id:'fixed', label:'Fixed Cost',
+    desc:'K₁ & K₂ birlikte artırıldı · Base: K₁=100, K₂=125',
+    type:'bar', color:BLUE,
+    labels:['(0,0)','(100,125)\nBASE','(150,188)','(200,250)','(300,375)','(1200,1500)'],
+    data:[20224,19099,18536,18011,17304,12971], baseIdx:1,
+    metrics:[
+      {label:'Base expected profit', val:'19.099', cls:''},
+      {label:'Max profit (K=0)',      val:'20.224', cls:'pos'},
+      {label:'Min profit (K=1200)',   val:'12.971', cls:'neg'},
+    ],
+    insights:[
+      {tag:'Etki düzeyi', text:'Orta–yüksek · K artışı sipariş parti büyüklüğünü doğrudan etkiler', accent:'#4a9eff'},
+      {tag:'Model davranışı', text:'Yüksek K\'da model büyük parti tercih eder; holding cost yükselir', accent:'#555b6e'},
+    ],
+    finding:'Fixed cost sıfırlandığında profit %6 artar; K=1200\'de ise %32 düşer. Sipariş sıklığı ve parti büyüklüğü üzerinden kârlılığa dolaylı baskı yaratır.'
+  },
+  {
+    id:'holding', label:'Holding Cost',
+    desc:'h₁: 1 → 21 · Base: h₁=5, h₂=6',
+    type:'line', color:TEAL,
+    labels:['(1,1.2)','(2.5,3)','(3.8,4.5)','(5,6) BASE','(7.5,9)','(15,20)','(21,26)'],
+    data:[19767,19326,19193,19099,18943,18547,18322], baseIdx:3,
+    metrics:[
+      {label:'Base expected profit', val:'19.099', cls:''},
+      {label:'Düşük h\'da kazanım',   val:'+668',  cls:'pos'},
+      {label:'Yüksek h\'da kayıp',    val:'−777',  cls:'neg'},
+    ],
+    insights:[
+      {tag:'Etki düzeyi',    text:'Düşük · Model adaptif sipariş ile maliyeti absorbe eder', accent:TEAL},
+      {tag:'Model davranışı', text:'Düşük h\'da agresif stok birikimi; yüksek h\'da minimum envanter', accent:'#555b6e'},
+    ],
+    finding:'Tüm aralıkta toplam sapma yalnızca ~1.445. Modelin en dayanıklı olduğu parametre. Adaptif sipariş stratejisi holding cost etkisini güçlü biçimde sönümler.'
+  },
+  {
+    id:'holdingv2', label:'Holding Cost v2',
+    desc:'Return/exchange modeli · P1 h: 1 / 5 / 15',
+    type:'bar', color:TEAL,
+    labels:['h₁=1\n(Düşürüldü)','h₁=5\n(BASE)','h₁=15\n(Artırıldı)'],
+    data:[16150,15816,15599], baseIdx:1,
+    metrics:[
+      {label:'Base expected profit', val:'15.816', cls:''},
+      {label:'h=1\'de artış',         val:'+334',  cls:'pos'},
+      {label:'h=15\'de kayıp',        val:'−217',  cls:'neg'},
+    ],
+    insights:[
+      {tag:'Return etkisi',   text:'Düşük h, iade akışından gelen envanteri daha verimli kullandırır', accent:TEAL},
+      {tag:'Model davranışı', text:'P1 siparişi değişirken P2 sabit kalır; ürünler bağımsız optimize edilir', accent:'#555b6e'},
+    ],
+    finding:'Return mekanizması aktifken düşük holding cost iade envanterini daha iyi değerlendirir. Ancak toplam etki yine sınırlıdır (~334 birim).'
+  },
+  {
+    id:'lsp', label:'Lost Sale Penalty',
+    desc:'l₁: 0 → 50 · Base: l₁=20, l₂=25',
+    type:'line', color:RED,
+    labels:['(0,0)','(5,6)','(10,12.5)','(20,25) BASE','(30,37.5)','(40,50)','(50,65)'],
+    data:[19630,19478,19335,19099,18951,18830,18695], baseIdx:3,
+    metrics:[
+      {label:'Base expected profit', val:'19.099', cls:''},
+      {label:'l=0\'da artış',         val:'+531',  cls:'pos'},
+      {label:'l=50\'de kayıp',        val:'−404',  cls:'neg'},
+    ],
+    insights:[
+      {tag:'Etki düzeyi',    text:'Orta · l≥40\'ta eğri düzleşir; model doyum noktasına ulaşır', accent:RED},
+      {tag:'Model davranışı', text:'Yüksek ceza daha fazla sipariş tetikler; ancak marjinal etki azalır', accent:'#555b6e'},
+    ],
+    finding:'Sıfır penalty\'de profit base\'in üstüne çıkar — ceza olmayınca model daha az sipariş vererek maliyet kısar. Çok yüksek penaltylerde ek sipariş artık lost sales\'i anlamlı azaltamaz.'
+  },
+  {
+    id:'price', label:'Price',
+    desc:'Supply cost katları · %10–%200 kâr marjı · Base: p₁=100, p₂=120',
+    type:'bar', color:BLUE,
+    labels:['%10\n(55,66)','%20\n(60,72)','%50\n(75,90)','%80\n(90,108)','%100\n(100,120)\nBASE','%150\n(125,150)','%200\n(150,180)'],
+    data:[-2231,81,7141,14277,19099,31435,43798], baseIdx:4,
+    metrics:[
+      {label:'Base expected profit', val:'19.099',  cls:''},
+      {label:'%200 marjda profit',   val:'43.798',  cls:'pos'},
+      {label:'%10 marjda zarar',     val:'−2.231',  cls:'neg'},
+    ],
+    insights:[
+      {tag:'Etki düzeyi',     text:'Çok yüksek · Kârlılığı tek başına en güçlü belirleyen parametre', accent:RED},
+      {tag:'Kırılma noktası', text:'~%20 marj (p≈60,72) sistemin zarara girmediği minimum fiyat düzeyi', accent:AMBER},
+    ],
+    finding:'%10 marjda sistem zararda, %20\'de kâra geçiyor. Fiyat her %25 arttığında profit neredeyse doğrusal büyüyor. Tüm parametreler içinde etkisi tartışmasız en yüksek.'
+  },
+  {
+    id:'cost', label:'Supply Cost',
+    desc:'c₁ & c₂ üç senaryo · Base: c₁=50, c₂=60',
+    type:'bar', color:AMBER,
+    labels:['(25,30)\nDüşük','(50,60)\nBASE','(80,100)\nYüksek'],
+    data:[32777,19099,3324], baseIdx:1,
+    metrics:[
+      {label:'Base expected profit',  val:'19.099',  cls:''},
+      {label:'Düşük maliyette artış', val:'+13.678', cls:'pos'},
+      {label:'Yüksek maliyette kayıp',val:'−15.775', cls:'neg'},
+    ],
+    insights:[
+      {tag:'Etki düzeyi',    text:'Çok yüksek · Maliyet artışı sipariş miktarını da düşürür, çift baskı', accent:RED},
+      {tag:'Model davranışı', text:'Yüksek c\'de model sipariş azaltır → lost sales artar → kayıp katlanır', accent:'#555b6e'},
+    ],
+    finding:'c₁ 50\'den 80\'e çıkınca profit %83 düşüyor. Fiyat sabitken maliyet artışı kâr marjını çok hızlı eritiyor. Fiyat ve supply cost birlikte yönetilmesi gereken kritik ikili.'
+  },
+  {
+    id:'rw', label:'Return & Exchange Cost',
+    desc:'r & w birlikte değiştirildi · Base: r=(8,10), w=(7,9)',
+    type:'line', color:PURPLE,
+    labels:['(r=0,w=0)','(r=4,w=3.5)\n(4,5)','(r=8,w=7)\n(10,9) BASE','(r=30,w=25)\n(30,25)'],
+    data:[20466,19782,19099,15993], baseIdx:2,
+    metrics:[
+      {label:'Base expected profit', val:'19.099', cls:''},
+      {label:'r=w=0\'da kazanım',    val:'+1.367', cls:'pos'},
+      {label:'r=30 w=25\'de kayıp', val:'−3.106', cls:'neg'},
+    ],
+    insights:[
+      {tag:'Etki düzeyi',    text:'Orta · Yüksek iade hacimli ortamlarda kritik hale gelir', accent:PURPLE},
+      {tag:'Model davranışı', text:'Yüksek r/w\'da model konservatif sipariş vererek iade riskini hafifletir', accent:'#555b6e'},
+    ],
+    finding:'İade ve takas işleme maliyetleri sıfırlanırsa ~1.400 kazanım var. Çok yükselirse ~3.100 kayıp. Operasyon verimliliği bu parametreyi doğrudan yönetmenin en etkili yolu.'
+  },
+  {
+    id:'retrate', label:'İade Oranı',
+    desc:'P1 γ_r artışı · Base, +0.2, +0.4',
+    type:'bar', color:RED,
+    labels:['Base\n(γ_r)','γ_r +0.2','γ_r +0.4'],
+    data:[15816,13519,11225], baseIdx:0,
+    metrics:[
+      {label:'Base expected profit', val:'15.816', cls:''},
+      {label:'+0.2\'de kayıp',       val:'−2.297', cls:'neg'},
+      {label:'+0.4\'de kayıp',       val:'−4.591', cls:'neg'},
+    ],
+    insights:[
+      {tag:'Etki düzeyi',    text:'Yüksek · Her 0.2 artış ~2.300 profit kaybına yol açıyor', accent:RED},
+      {tag:'Sipariş etkisi', text:'γ_r +0.4\'te P1 toplam sipariş 225\'ten 131\'e düşüyor — politika tamamen değişiyor', accent:AMBER},
+    ],
+    finding:'İade oranı artışı hem işleme maliyeti hem de sipariş politikasını birlikte etkiliyor. Yüksek iade ortamında mevcut politika geçersizleşiyor; model kökten yeniden tasarlanmalı.'
+  },
+  {
+    id:'excrate', label:'Exchange Oranı',
+    desc:'P1→P2 γ_e artışı · Base vs +0.2',
+    type:'bar', color:TEAL,
+    labels:['Base (γ_e)','γ_e +0.2\n(P1→P2)'],
+    data:[15816,15518], baseIdx:0,
+    metrics:[
+      {label:'Base expected profit', val:'15.816', cls:''},
+      {label:'Profit değişimi',      val:'−298',   cls:'neg'},
+      {label:'Etki oranı',           val:'−%1.9',  cls:'neg'},
+    ],
+    insights:[
+      {tag:'Etki düzeyi',    text:'Düşük · Profit kaybı sınırlı ama sipariş dağılımı köklü değişiyor', accent:TEAL},
+      {tag:'Sipariş etkisi', text:'P1 sipariş 225→170, P2 sipariş 225→266 · Model akışı öngörerek adapte olur', accent:PURPLE},
+    ],
+    finding:'Exchange oranı artışı kârlılığı neredeyse etkilemiyor (%1.9 kayıp). Ancak ürünler arası sipariş dağılımını köklü biçimde yeniden şekillendiriyor — mekanizma bir tampon işlevi görüyor.'
+  },
+  {
+    id:'excost', label:'Ekonomik Eşik',
+    desc:'Exchange cost w₁₂: 7 → 100 · Base: w=7',
+    type:'line', color:AMBER,
+    labels:['7 (BASE)','25','50','100'],
+    data:[15816,15111,14135,12205], baseIdx:0,
+    metrics:[
+      {label:'Base expected profit', val:'15.816', cls:''},
+      {label:'w=50\'de kayıp',       val:'−1.681', cls:'neg'},
+      {label:'w=100\'de kayıp',      val:'−3.611', cls:'neg'},
+    ],
+    insights:[
+      {tag:'Eşik noktası',   text:'w≈40–50 üzerinde takas operasyonu ekonomik baskı yaratmaya başlar', accent:AMBER},
+      {tag:'Politika önerisi', text:'w>50\'de iade odaklı politikaya geçiş, takas yerine iade teşviki değerlendirilmeli', accent:PURPLE},
+    ],
+    finding:'Exchange cost w=7\'den w=100\'e çıkınca profit %22.8 düşüyor. Yaklaşık doğrusal azalma. w~50 kritik eşik — bu noktanın üzerinde takas mekanizmasının avantajı tartışmalı hale geliyor.'
+  },
+  {
+    id:'demand', label:'Talep Dengesizliği',
+    desc:'P1 talep −5, P2 talep +5 · Toplam talep sabit',
+    type:'bar', color:GREEN,
+    labels:['Base\n(P1=50, P2=40)','P1 −5\nP2 +5'],
+    data:[15816,15807], baseIdx:0,
+    metrics:[
+      {label:'Base expected profit', val:'15.816', cls:''},
+      {label:'Profit değişimi',      val:'−9',     cls:'neg'},
+      {label:'Değişim oranı',        val:'−%0.06', cls:'neg'},
+    ],
+    insights:[
+      {tag:'Etki düzeyi',    text:'Çok düşük · Toplam talep sabit kaldığında model mükemmel adapte oluyor', accent:GREEN},
+      {tag:'Sipariş etkisi', text:'P1 sipariş −38.5, P2 sipariş +27.75 · İade/takas mekanizması farkı telafi ediyor', accent:TEAL},
+    ],
+    finding:'Talep ürünler arasında kaydığında profit neredeyse hiç etkilenmiyor (9 birim kayıp). İade ve takas mekanizmaları mükemmel tampon görevi görüyor. Modelin en güçlü olduğu boyut.'
+  },
+  {
+    id:'setup', label:'Set Up Cost',
+    desc:'P1 K: 100 → 200 → 400 · P2 sabit',
+    type:'line', color:GREEN,
+    labels:['K₁=100\n(BASE)','K₁=200','K₁=400'],
+    data:[15816,15398,14851], baseIdx:0,
+    metrics:[
+      {label:'Base expected profit', val:'15.816', cls:''},
+      {label:'K=200\'de kayıp',      val:'−418',   cls:'neg'},
+      {label:'K=400\'de kayıp',      val:'−965',   cls:'neg'},
+    ],
+    insights:[
+      {tag:'Etki düzeyi',    text:'Orta–düşük · Model büyük parti stratejisiyle set up cost\'u yönetir', accent:GREEN},
+      {tag:'Model davranışı', text:'K₁=200\'de P1 sipariş 225→210; K₁=400\'de bazı dönemlerde sipariş yok', accent:'#555b6e'},
+    ],
+    finding:'Set up cost 4 katına çıksa bile profit sadece %6 düşüyor. Model büyük parti siparişiyle bu maliyeti etkili yönetiyor. Ancak bu strateji envanter riskini artırabilir.'
+  },
+];
+
+let activeId = ANALYSES[0].id;
+let chartInst = null;
+
+function fmt(v) {
+  const abs = Math.abs(Math.round(v));
+  if (abs >= 1000) return (v < 0 ? '-' : '') + (abs / 1000).toFixed(abs % 1000 === 0 ? 0 : 1) + 'k';
+  return String(Math.round(v));
+}
+
+function render(id) {
+  activeId = id;
+  const A = ANALYSES.find(a => a.id === id);
+  const idx = ANALYSES.indexOf(A);
+
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.id === id));
+
+  document.getElementById('annum').textContent = 'ANALİZ ' + (idx + 1) + ' / ' + ANALYSES.length + '  ·  ' + A.id.toUpperCase();
+  document.getElementById('ctitle').textContent = A.label;
+  document.getElementById('cdesc').textContent = A.desc;
+  document.getElementById('finding-text').textContent = A.finding;
+
+  const barColors = A.data.map((v, i) => {
+    if (v < 0) return RED;
+    if (i === A.baseIdx) return BASE_C;
+    return A.color;
+  });
+  const ptBg = A.data.map((_, i) => i === A.baseIdx ? BASE_C : A.color);
+
+  if (chartInst) chartInst.destroy();
+  const ctx = document.getElementById('mainChart').getContext('2d');
+
+  const datasets = A.type === 'bar'
+    ? [{ data: A.data, backgroundColor: barColors, borderRadius: 6, borderSkipped: false, borderWidth: 0 }]
+    : [{
+        data: A.data,
+        borderColor: A.color,
+        backgroundColor: A.color + '18',
+        borderWidth: 2.5,
+        pointBackgroundColor: ptBg,
+        pointBorderColor: ptBg,
+        pointRadius: 5,
+        pointHoverRadius: 7,
+        fill: true,
+        tension: 0.35
+      }];
+
+  chartInst = new Chart(ctx, {
+    type: A.type === 'line' ? 'line' : 'bar',
+    data: { labels: A.labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1a1e27',
+          borderColor: 'rgba(255,255,255,0.1)',
+          borderWidth: 1,
+          titleColor: '#8b90a0',
+          bodyColor: '#e8eaf0',
+          padding: 10,
+          callbacks: { label: ctx => '  ' + Math.round(ctx.parsed.y).toLocaleString('tr-TR') }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: TC, font: { size: 11, family: 'DM Sans' }, autoSkip: false, maxRotation: 35 },
+          grid: { color: GC },
+          border: { color: 'rgba(255,255,255,0.05)' }
+        },
+        y: {
+          ticks: { color: TC, font: { size: 11, family: 'DM Mono' }, callback: fmt },
+          grid: { color: GC },
+          border: { color: 'rgba(255,255,255,0.05)' }
+        }
+      }
+    }
+  });
+
+  const lr = document.getElementById('legend-row');
+  lr.innerHTML =
+    `<div class="leg"><div class="leg-sq" style="background:${BASE_C}"></div>Base senaryo</div>` +
+    `<div class="leg"><div class="leg-sq" style="background:${A.color}"></div>Test senaryoları</div>` +
+    (A.data.some(v => v < 0) ? `<div class="leg"><div class="leg-sq" style="background:${RED}"></div>Zarar bölgesi</div>` : '');
+
+  const mc = document.getElementById('metrics-col');
+  mc.innerHTML = A.metrics.map(m =>
+    `<div class="metric">
+      <div class="metric-label">${m.label}</div>
+      <div class="metric-val ${m.cls}">${m.val}</div>
+    </div>`
+  ).join('');
+
+  const ic = document.getElementById('insights-col');
+  ic.innerHTML = A.insights.map(ins =>
+    `<div class="insight" style="border-left-color:${ins.accent}">
+      <div class="insight-tag" style="color:${ins.accent}">${ins.tag}</div>
+      <div class="insight-text">${ins.text}</div>
+    </div>`
+  ).join('');
+}
+
+const nav = document.getElementById('nav');
+ANALYSES.forEach(A => {
+  const b = document.createElement('button');
+  b.className = 'nav-btn';
+  b.textContent = A.label;
+  b.dataset.id = A.id;
+  b.onclick = () => render(A.id);
+  nav.appendChild(b);
+});
+
+render(activeId);
+</script>
+</body>
+</html>
